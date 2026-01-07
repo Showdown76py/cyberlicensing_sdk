@@ -35,18 +35,18 @@ def get_machine_fingerprint() -> str:
     return digest
 
 
-def collect_environment_metadata(include_public_ip: bool = True) -> Dict[str, Optional[str]]:
-    """Gather useful metadata (HWID, hostname, IP)."""
+def collect_environment_metadata(include_public_ip: bool = False) -> Dict[str, Optional[str]]:
+    """Gather useful metadata (HWID only by default).
+
+    Note: Public IP is captured automatically by the server.
+    """
 
     metadata: Dict[str, Optional[str]] = {
         "hwid": get_machine_fingerprint(),
-        "hostname": socket.gethostname(),
     }
-    try:
-        metadata["local_ip"] = socket.gethostbyname(metadata["hostname"])
-    except Exception:
-        metadata["local_ip"] = None
 
+    # Ces champs ne sont inclus que si explicitement demandé
+    # et nécessitent une configuration client_editable côté projet
     if include_public_ip:
         metadata["ip"] = get_public_ip()
 

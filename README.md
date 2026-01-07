@@ -41,10 +41,13 @@ To control the payload manually, call `validate_license` and pass `hwid`, `ip`, 
 from cyberlicensing import ManagerClient
 
 manager = ManagerClient(base_url="https://licensing.showdown.boo")
-manager.authenticate("admin", "password")
+manager.authenticate("automation_bot", api_key="sk_live_XXXXXXXXXXXXXXXX")
 
 # Create project and create license
-project = manager.create_project("My Awesome App")
+project = manager.create_project(
+  name="My Awesome App",
+  description="Tooling pour la communauté",
+)
 license_data = manager.create_license(
   project_id=project["id"],
   days_valid=30,
@@ -63,9 +66,61 @@ manager.update_license(
   license_id=license_data["id"],
   metadata={"plan": "enterprise", "notes": "Upgraded"},
 )
+
+# Delegate day-to-day operations to another teammate
+manager.add_project_manager(project_id=project["id"], username="support_team")
 ```
 
 More helpers are exposed for listing projects/licenses, extending expirations, resetting HWIDs, or deleting keys entirely.
+
+### Look up a license by key
+
+For efficiency, use `get_license_by_key` when you only need to look up a single license instead of fetching all licenses:
+
+```python
+try:
+    license_data = manager.get_license_by_key(
+        project_id=42,
+        license_key="CL-XXXX-XXXX"
+    )
+    print(f"License ID: {license_data['id']}, Active: {license_data['is_active']}")
+except NotFoundError:
+    print("License key not found in this project")
+except ForbiddenError:
+    print("Insufficient permissions for this project")
+```
+
+The key is automatically normalized to uppercase to avoid case mismatches. This method is ideal for dashboards and support tools that need to quickly retrieve license details by key.
+
+### API key management
+
+Automations or SDKs can provision scoped API keys and rotate them without touching end-user credentials.
+
+```python
+manager = ManagerClient(base_url="https://licensing.showdown.boo")
+manager.authenticate("admin", password="password")
+
+# Create a key limited to a project (secret is returned once)
+api_key = manager.create_api_key(
+  label="CI Runner",
+  project_ids=[project["id"]],
+  allow_all_projects=False,
+)
+
+# Update its scopes or friendly label
+manager.update_api_key(
+  api_key_id=api_key["id"],
+  project_ids=[project["id"], 7],
+)
+
+# Dashboard helper: only show keys relevant to a project
+manager.list_project_api_keys(project_id=project["id"])
+
+# Cleanup when the automation is retired
+manager.delete_api_key(api_key_id=api_key["id"])
+```
+
+Use `manager.list_api_keys()` to render an operator-wide view (active + revoked keys).
 
 ## Client-editable metadata workflow
 
@@ -115,18 +170,31 @@ The helper returns HWID, hostname, LAN IP, optional public IP, and other useful 
 
 ## Error handling
 
-- `ApiError(status_code, message, payload)` – raised when the API returns HTTP ≥ 400. The `message` will prefer the backend `msg` property if present.
-- `AuthenticationError` – surfaces authentication/authorization issues in manager flows.
-- `CyberLicensingError` – base class for all SDK exceptions for easy broad exception handling.
+The SDK provides specific exception classes for common HTTP errors:
+
+- `BadRequestError` – raised for HTTP 400 (Bad Request, e.g., missing or invalid parameters)
+- `ForbiddenError` – raised for HTTP 403 (Forbidden, e.g., insufficient project scope)
+- `NotFoundError` – raised for HTTP 404 (Not Found, e.g., unknown license key)
+- `ApiError(status_code, message, payload)` – generic error for other HTTP ≥ 400 responses
+- `AuthenticationError` – surfaces authentication/authorization issues in manager flows
+- `CyberLicensingError` – base class for all SDK exceptions for easy broad exception handling
+
+All error classes include a `status_code` and `payload` for detailed debugging:
 
 ```python
-from cyberlicensing import ApiError
+from cyberlicensing import ApiError, BadRequestError, ForbiddenError, NotFoundError
 
 try:
-  client.validate_license("INVALID")
+    license_data = manager.get_license_by_key(project_id=42, license_key="CL-XXXX")
+except BadRequestError as exc:
+    print(f"Invalid request: {exc}")
+except ForbiddenError as exc:
+    print(f"Access denied to project: {exc}")
+except NotFoundError as exc:
+    print(f"License not found: {exc}")
 except ApiError as exc:
-  print(exc.status_code, exc)
-  print(exc.payload)
+    print(f"API error {exc.status_code}: {exc}")
+    print(exc.payload)
 ```
 
 ## Local development
@@ -140,11 +208,16 @@ python -m build
 
 Additional helpers:
 
-- `list_licenses(project_id)` – list all licenses (keys + live metadata and usage counters) for a project
+- `list_licenses(project_id)` – list all licenses (keys + live metadata and usage counters) for a project (prefer `get_license_by_key` for single lookups)
+- `get_license_by_key(project_id, license_key)` – efficiently retrieve a single license by its key (automatically normalized to uppercase)
 - `create_license(project_id, days_valid=None, metadata=None)` – generate a new license key
 - `update_license(license_id, is_active=None, expires_at=None, reset_hwid=False, metadata=None)` – ban/disable, move expiration, reset HWID, or overwrite metadata
 - `extend_license(project_id, license_id, days)` – convenience method to push expiration forward
 - `delete_license(license_id)` – hard-delete a key
+- `add_project_manager(project_id, username)` – delegate back-office access to teammates
+- `create_api_key(label, project_ids=None, allow_all_projects=False)` – mint scoped API keys from the dashboard
+- `update_api_key(api_key_id, ...)`/`delete_api_key(api_key_id)` – rotate or revoke keys instantly
+- `list_api_keys()`/`list_project_api_keys(project_id)` – audit keys globally or per project
 
 ## Environment helpers
 

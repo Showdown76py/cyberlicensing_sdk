@@ -15,7 +15,14 @@ from .environment import (
     get_public_ip,
     collect_environment_metadata,
 )
-from .exceptions import CyberLicensingError, AuthenticationError, ApiError
+from .exceptions import (
+    CyberLicensingError,
+    AuthenticationError,
+    ApiError,
+    BadRequestError,
+    ForbiddenError,
+    NotFoundError,
+)
 
 __all__ = [
     "LicenseClient",
@@ -26,4 +33,7 @@ __all__ = [
     "CyberLicensingError",
     "AuthenticationError",
     "ApiError",
+    "BadRequestError",
+    "ForbiddenError",
+    "NotFoundError",
 ]

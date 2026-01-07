@@ -91,20 +91,18 @@ class LicenseClient:
         return self._handle_response(response)
 
     def validate_with_environment(self, key: str, extra_metadata: Optional[Dict[str, Any]] = None) -> Dict:
-        """Validate a key while auto-populating environment metadata.
+        """Validate a key while auto-populating the machine fingerprint as HWID.
 
-        This helper will automatically send the machine fingerprint as ``hwid``,
-        attempt to resolve local and public IPs, and merge any ``extra_metadata``
-        you provide with the collected environment metadata.
+        The public IP is captured automatically server-side, no need to send it.
+        Only extra_metadata with client_editable fields can be provided.
         """
 
-        metadata = collect_environment_metadata()
-        merged_metadata = {**{k: v for k, v in metadata.items() if v is not None}, **(extra_metadata or {})}
+        hwid = get_machine_fingerprint()
+
         return self.validate_license(
             key=key,
-            hwid=metadata.get("hwid"),
-            ip=metadata.get("ip"),
-            metadata=merged_metadata,
+            hwid=hwid,
+            metadata=extra_metadata if extra_metadata else None,
         )
 
     def update_client_metadata(self, key: str, metadata: Dict[str, Any]) -> Dict[str, Any]:

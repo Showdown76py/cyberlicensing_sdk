@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cyberlicensing"
-version = "0.2.6"
+version = "0.2.9"
 description = "Client and manager helpers for CyberLicensing"
 authors = [
     { name = "CyberLicensing", email = "me@showdown.boo" },
