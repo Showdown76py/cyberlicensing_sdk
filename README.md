@@ -2,9 +2,9 @@
 
 > Client and manager helpers for integrating public validation flows and project operations with the Authlix API.
 
-**License client** – validates license keys, collects environment metadata and lets end-users update `client_editable` fields.  
-**Manager client** – handles authentication plus CRUD operations for projects, metadata schemas, licenses and API keys.  
-**Cryptographic signing** – Ed25519 response signatures, SealedBox HWID encryption and anti-replay protection.  
+**License client** – validates license keys, collects environment metadata and lets end-users update `client_editable` fields.
+**Manager client** – handles authentication plus CRUD operations for projects, metadata schemas, licenses and API keys.
+**Cryptographic signing** – Ed25519 response signatures, SealedBox HWID encryption and anti-replay protection.
 **Environment helpers** – gather HWID, local/public IPs and other contextual information.
 
 The SDK targets Python 3.9+ and is published to PyPI as `authlix`.
