@@ -1,17 +1,17 @@
-# CyberLicensing Python SDK
+# Authlix Python SDK
 
-> Client and manager helpers for integrating public validation flows and project operations with the CyberLicensing API.
+> Client and manager helpers for integrating public validation flows and project operations with the Authlix API.
 
 **License client** – validates license keys, collects environment metadata and lets end-users update `client_editable` fields.
 **Manager client** – handles authentication plus CRUD operations for projects, metadata schemas and licenses.
 **Environment helpers** – gather HWID, local/public IPs and other contextual information in one call.
 
-The SDK targets Python 3.9+ and is published to PyPI as `cyberlicensing`.
+The SDK targets Python 3.9+ and is published to PyPI as `authlix`.
 
 ## Installation
 
 ```bash
-pip install cyberlicensing
+pip install authlix
 ```
 
 
@@ -21,10 +21,10 @@ pip install cyberlicensing
 ### Validate a license key
 
 ```python
-from cyberlicensing import LicenseClient
+from authlix import LicenseClient
 
 client = LicenseClient(
-  base_url="https://licensing.showdown.boo",
+  base_url="https://authlix.io",
   project_id=42,
 )
 
@@ -38,9 +38,9 @@ To control the payload manually, call `validate_license` and pass `hwid`, `ip`, 
 ### Manage projects and licenses
 
 ```python
-from cyberlicensing import ManagerClient
+from authlix import ManagerClient
 
-manager = ManagerClient(base_url="https://licensing.showdown.boo")
+manager = ManagerClient(base_url="https://authlix.io")
 manager.authenticate("automation_bot", api_key="sk_live_XXXXXXXXXXXXXXXX")
 
 # Create project and create license
@@ -97,7 +97,7 @@ The key is automatically normalized to uppercase to avoid case mismatches. This 
 Automations or SDKs can provision scoped API keys and rotate them without touching end-user credentials.
 
 ```python
-manager = ManagerClient(base_url="https://licensing.showdown.boo")
+manager = ManagerClient(base_url="https://authlix.io")
 manager.authenticate("admin", password="password")
 
 # Create a key limited to a project (secret is returned once)
@@ -129,9 +129,9 @@ Certain metadata fields can be safely mutated by the end-user thanks to the `cli
 1. **Manager** defines the schema:
 
 ```python
-from cyberlicensing import ManagerClient
+from authlix import ManagerClient
 
-manager = ManagerClient(base_url="https://licensing.showdown.boo")
+manager = ManagerClient(base_url="https://authlix.io")
 manager.authenticate("admin", "password")
 
 manager.update_metadata_schema(
@@ -146,9 +146,9 @@ manager.update_metadata_schema(
 2. **Client** updates the editable fields:
 
 ```python
-from cyberlicensing import LicenseClient
+from authlix import LicenseClient
 
-client = LicenseClient(base_url="https://licensing.showdown.boo", project_id=42)
+client = LicenseClient(base_url="https://authlix.io", project_id=42)
 
 client.update_client_metadata(
   key="CL-XXXX-XXXX",
@@ -161,7 +161,7 @@ client.update_client_metadata(
 ## Environment helpers
 
 ```python
-from cyberlicensing import collect_environment_metadata
+from authlix import collect_environment_metadata
 
 print(collect_environment_metadata())
 ```
@@ -177,12 +177,12 @@ The SDK provides specific exception classes for common HTTP errors:
 - `NotFoundError` – raised for HTTP 404 (Not Found, e.g., unknown license key)
 - `ApiError(status_code, message, payload)` – generic error for other HTTP ≥ 400 responses
 - `AuthenticationError` – surfaces authentication/authorization issues in manager flows
-- `CyberLicensingError` – base class for all SDK exceptions for easy broad exception handling
+- `AuthlixError` – base class for all SDK exceptions for easy broad exception handling
 
 All error classes include a `status_code` and `payload` for detailed debugging:
 
 ```python
-from cyberlicensing import ApiError, BadRequestError, ForbiddenError, NotFoundError
+from authlix import ApiError, BadRequestError, ForbiddenError, NotFoundError
 
 try:
     license_data = manager.get_license_by_key(project_id=42, license_key="CL-XXXX")
@@ -222,7 +222,7 @@ Additional helpers:
 ## Environment helpers
 
 ```python
-from cyberlicensing import collect_environment_metadata
+from authlix import collect_environment_metadata
 
 print(collect_environment_metadata())
 ```

@@ -1,11 +1,11 @@
-"""Official CyberLicensing helper library.
+"""Official Authlix helper library.
 
 This package exposes two primary interfaces:
 
-- :class:`cyberlicensing.client.LicenseClient` for end-users validating licenses
-- :class:`cyberlicensing.manager.ManagerClient` for operators managing projects
+- :class:`authlix.client.LicenseClient` for end-users validating licenses
+- :class:`authlix.manager.ManagerClient` for operators managing projects
 
-Utility helpers live in :mod:`cyberlicensing.environment` for gathering HWID/IP metadata.
+Utility helpers live in :mod:`authlix.environment` for gathering HWID/IP metadata.
 """
 
 from .client import LicenseClient
@@ -16,7 +16,7 @@ from .environment import (
     collect_environment_metadata,
 )
 from .exceptions import (
-    CyberLicensingError,
+    AuthlixError,
     AuthenticationError,
     ApiError,
     BadRequestError,
@@ -30,7 +30,7 @@ __all__ = [
     "get_machine_fingerprint",
     "get_public_ip",
     "collect_environment_metadata",
-    "CyberLicensingError",
+    "AuthlixError",
     "AuthenticationError",
     "ApiError",
     "BadRequestError",

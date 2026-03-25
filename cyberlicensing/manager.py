@@ -1,4 +1,4 @@
-"""Manager-side client for CyberLicensing operations."""
+"""Manager-side client for Authlix operations."""
 
 from __future__ import annotations
 

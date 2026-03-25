@@ -1,4 +1,4 @@
-"""Client-facing helpers for validating CyberLicensing keys."""
+"""Client-facing helpers for validating Authlix keys."""
 
 from __future__ import annotations
 

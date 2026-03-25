@@ -1,8 +1,8 @@
-class CyberLicensingError(Exception):
+class AuthlixError(Exception):
     """Base class for SDK-specific exceptions."""
 
 
-class AuthenticationError(CyberLicensingError):
+class AuthenticationError(AuthlixError):
     """Raised when authentication fails or a token is missing."""
 
 
