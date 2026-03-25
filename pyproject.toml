@@ -3,17 +3,18 @@ requires = ["setuptools>=61", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cyberlicensing"
-version = "0.2.9"
-description = "Client and manager helpers for CyberLicensing"
+name = "authlix"
+version = "0.4.0"
+description = "Client and manager helpers for Authlix"
 authors = [
-    { name = "CyberLicensing", email = "me@showdown.boo" },
+    { name = "Authlix", email = "me@showdown.boo" },
 ]
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
     "requests>=2.31.0",
+    "PyNaCl>=1.5.0",
 ]
 
 [project.urls]
-Homepage = "https://licensing.showdown.boo/"
+Homepage = "https://authlix.io/"
