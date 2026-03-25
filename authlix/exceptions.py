@@ -1,12 +1,12 @@
-class CyberLicensingError(Exception):
+class AuthlixError(Exception):
     """Base class for SDK-specific exceptions."""
 
 
-class AuthenticationError(CyberLicensingError):
+class AuthenticationError(AuthlixError):
     """Raised when authentication fails or a token is missing."""
 
 
-class ApiError(CyberLicensingError):
+class ApiError(AuthlixError):
     """Raised when the API returns an error response."""
 
     def __init__(self, status_code: int, message: str, payload=None):
@@ -37,3 +37,7 @@ class NotFoundError(ApiError):
 
     def __init__(self, message: str, payload=None):
         super().__init__(404, message, payload)
+
+
+class SignatureVerificationError(AuthlixError):
+    """Raised when Ed25519 signature verification fails."""

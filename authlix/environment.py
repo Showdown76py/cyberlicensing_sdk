@@ -1,4 +1,4 @@
-"""Environment helpers for CyberLicensing SDK."""
+"""Environment helpers for Authlix SDK."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Manager-side client for CyberLicensing operations."""
+"""Manager-side client for Authlix operations."""
 
 from __future__ import annotations
 
@@ -246,3 +246,22 @@ class ManagerClient:
 
     def list_project_api_keys(self, project_id: int) -> List[Dict[str, Any]]:
         return self._request('GET', f'/api/projects/{project_id}/api_keys')
+
+    # --- Crypto helpers ---
+    def get_public_key(self, project_id: int) -> Dict[str, Any]:
+        """Retrieve the project's Ed25519 public key (public endpoint, no auth)."""
+        return self._request('GET', f'/api/projects/{project_id}/public_key', require_auth=False)
+
+    def toggle_crypto(self, project_id: int, enabled: bool) -> Dict[str, Any]:
+        """Enable or disable cryptographic signing for a project (owner only)."""
+        return self._request('PATCH', f'/api/projects/{project_id}/crypto', json={"enabled": enabled})
+
+    def rotate_signing_key(self, project_id: int) -> Dict[str, Any]:
+        """Regenerate the project's Ed25519 key pair (owner only).
+
+        WARNING: This invalidates all SDK clients using the old public key.
+        """
+        return self._request(
+            'POST', f'/api/projects/{project_id}/rotate_signing_key',
+            json={"confirm": "ROTATE"},
+        )

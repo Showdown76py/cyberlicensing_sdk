@@ -1,4 +1,4 @@
-"""Client-facing helpers for validating CyberLicensing keys."""
+"""Client-facing helpers for validating Authlix keys."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional
 
 import requests
 
+from .crypto import encrypt_hwid, make_anti_replay_params, verify_signature
 from .environment import collect_environment_metadata, get_machine_fingerprint, get_public_ip
 from .exceptions import ApiError
 
@@ -16,18 +17,40 @@ class LicenseClient:
     Parameters
     ----------
     base_url:
-        Base URL of the CyberLicensing API (e.g. ``"https://licensing.example.com"``).
+        Base URL of the Authlix API (e.g. ``"https://authlix.io"``).
     project_id:
         Owning project id, required by ``POST /api/validate_license`` to scope
         licenses per product.
     timeout:
         Optional HTTP timeout in seconds.
+    public_key:
+        Hex-encoded Ed25519 public key for the project. When provided, HWID is
+        encrypted with SealedBox and responses are signature-verified. Can also
+        be fetched at runtime with :meth:`fetch_public_key`.
+    auto_verify:
+        When ``True`` (default) and a public key is available, automatically
+        verify the Ed25519 signature on every validation response.
+    anti_replay:
+        When ``True`` (default) and a public key is available, outgoing
+        validation requests include a ``timestamp`` + ``nonce`` pair for
+        anti-replay protection.
     """
 
-    def __init__(self, base_url: str, project_id: int, timeout: float = 5.0):
+    def __init__(
+        self,
+        base_url: str,
+        project_id: int,
+        timeout: float = 5.0,
+        public_key: Optional[str] = None,
+        auto_verify: bool = True,
+        anti_replay: bool = True,
+    ):
         self.base_url = base_url.rstrip('/')
         self.project_id = project_id
         self.timeout = timeout
+        self.public_key = public_key
+        self.auto_verify = auto_verify
+        self.anti_replay = anti_replay
 
     def _handle_response(self, response: requests.Response) -> Dict:
         if response.status_code >= 400:
@@ -49,6 +72,25 @@ class LicenseClient:
             except ValueError as exc:
                 raise ApiError(response.status_code, f"Invalid JSON response: {exc}", None)
         return {}
+
+    def fetch_public_key(self) -> Optional[str]:
+        """Fetch and cache the project's Ed25519 public key from the server.
+
+        Returns the hex-encoded public key, or ``None`` if crypto is not
+        enabled for the project.
+        """
+        try:
+            response = requests.get(
+                f"{self.base_url}/api/projects/{self.project_id}/public_key",
+                timeout=self.timeout,
+            )
+            if response.status_code == 404:
+                return None
+            data = self._handle_response(response)
+            self.public_key = data.get("public_key")
+            return self.public_key
+        except ApiError:
+            return None
 
     def validate_license(
         self,
@@ -77,18 +119,28 @@ class LicenseClient:
             "key": key,
         }
         if hwid:
-            payload["hwid"] = hwid
+            if self.public_key:
+                payload["hwid_encrypted"] = encrypt_hwid(self.public_key, hwid)
+            else:
+                payload["hwid"] = hwid
         if ip:
             payload["ip"] = ip
         if metadata:
             payload["metadata"] = metadata
+        if self.public_key and self.anti_replay:
+            payload.update(make_anti_replay_params())
 
         response = requests.post(
             f"{self.base_url}/api/validate_license",
             json=payload,
             timeout=self.timeout,
         )
-        return self._handle_response(response)
+        result = self._handle_response(response)
+
+        if self.public_key and self.auto_verify and result.get("signature"):
+            verify_signature(self.public_key, result)
+
+        return result
 
     def validate_with_environment(self, key: str, extra_metadata: Optional[Dict[str, Any]] = None) -> Dict:
         """Validate a key while auto-populating the machine fingerprint as HWID.
