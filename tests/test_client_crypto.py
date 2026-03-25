@@ -157,6 +157,42 @@ class TestLicenseClientCrypto:
 # --- ManagerClient tests ---
 
 class TestManagerClientCrypto:
+    def test_authenticate_password_includes_hcaptcha_token(self):
+        manager = ManagerClient("https://example.com")
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.content = b'x'
+        mock_resp.json.return_value = {"access_token": "jwt-token"}
+
+        with patch("authlix.manager.requests.post", return_value=mock_resp) as mock_post:
+            token = manager.authenticate("alice", password="secret", hcaptcha_token="captcha-token")
+
+        assert token == "jwt-token"
+        call_payload = mock_post.call_args.kwargs.get("json", {})
+        assert call_payload["username"] == "alice"
+        assert call_payload["password"] == "secret"
+        assert call_payload["hcaptcha_token"] == "captcha-token"
+
+    def test_list_licenses_returns_items_from_paginated_payload(self):
+        manager = ManagerClient("https://example.com", token="tok")
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.content = b'x'
+        mock_resp.json.return_value = {
+            "items": [{"id": 1, "key": "ABCD"}],
+            "total": 1,
+            "pages": 1,
+            "current_page": 1,
+        }
+
+        with patch("authlix.manager.requests.request", return_value=mock_resp):
+            items = manager.list_licenses(42)
+
+        assert isinstance(items, list)
+        assert items[0]["id"] == 1
+
     def test_get_public_key(self, keypair):
         _, public_hex = keypair
         manager = ManagerClient("https://example.com", token="tok")

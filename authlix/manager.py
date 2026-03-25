@@ -23,6 +23,7 @@ class ManagerClient:
         *,
         password: Optional[str] = None,
         api_key: Optional[str] = None,
+        hcaptcha_token: Optional[str] = None,
     ) -> str:
         if not username:
             raise AuthenticationError("username is required")
@@ -32,6 +33,8 @@ class ManagerClient:
         payload: Dict[str, Any] = {"username": username}
         if password is not None:
             payload["password"] = password
+            if hcaptcha_token is not None:
+                payload["hcaptcha_token"] = hcaptcha_token
         else:
             payload["api_key"] = api_key
 
@@ -114,7 +117,18 @@ class ManagerClient:
         return self._request('PUT', f'/api/projects/{project_id}/metadata_fields', json={"fields": fields})
 
     def list_licenses(self, project_id: int) -> List[Dict]:
-        return self._request('GET', f'/api/projects/{project_id}/licenses')
+        """List licenses for a project.
+
+        The backend returns paginated payloads in the form
+        ``{"items": [...], ...}``. This helper keeps backward compatibility by
+        returning only the list of licenses.
+        """
+        data = self._request('GET', f'/api/projects/{project_id}/licenses')
+        if isinstance(data, list):
+            return data
+        if isinstance(data, dict) and isinstance(data.get('items'), list):
+            return data['items']
+        raise ApiError(500, "Unexpected licenses payload format", {"payload": data})
 
     def get_license_by_key(self, project_id: int, license_key: str) -> Dict:
         """Retrieve a single license by its key.

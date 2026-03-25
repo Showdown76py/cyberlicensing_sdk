@@ -140,7 +140,10 @@ The key is automatically normalized to uppercase before lookup.
 
 ```python
 manager = ManagerClient(base_url="https://authlix.io")
-manager.authenticate("admin", password="password")
+manager.authenticate("admin", api_key="sk_live_XXXXXXXXXXXXXXXX")
+
+# Password auth is also supported; in production include hCaptcha token when required.
+# manager.authenticate("admin", password="password", hcaptcha_token="<token>")
 
 # Create a key scoped to one project (raw secret returned once)
 api_key = manager.create_api_key(
@@ -171,8 +174,8 @@ Certain metadata fields can be safely mutated by end-users via the `client_edita
 manager.update_metadata_schema(
     project_id=42,
     fields=[
-        {"name": "notes", "type": "string", "client_editable": True},
-        {"name": "plan",  "type": "string", "client_editable": False},
+        {"key": "notes", "type": "string", "client_editable": True},
+        {"key": "plan",  "type": "string", "client_editable": False},
     ],
 )
 ```
@@ -294,7 +297,7 @@ except AuthlixError as exc:
 
 | Method | Description |
 |---|---|
-| `authenticate(username, *, password, api_key)` | Login and store JWT |
+| `authenticate(username, *, password, api_key, hcaptcha_token)` | Login and store JWT |
 | `list_projects()` | List all accessible projects |
 | `create_project(name, description)` | Create a new project |
 | `add_project_manager(project_id, username)` | Delegate back-office access |
