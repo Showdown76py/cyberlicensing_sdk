@@ -1,5 +1,11 @@
 # Authlix Python SDK
 
+[![PyPI version](https://img.shields.io/pypi/v/authlix?color=blue&logo=pypi&logoColor=white)](https://pypi.org/project/authlix/)
+[![Python](https://img.shields.io/pypi/pyversions/authlix?logo=python&logoColor=white)](https://pypi.org/project/authlix/)
+[![Downloads](https://img.shields.io/pypi/dm/authlix?color=green)](https://pypi.org/project/authlix/)
+[![License](https://img.shields.io/pypi/l/authlix)](https://pypi.org/project/authlix/)
+[![Docs](https://img.shields.io/badge/docs-authlix.io-blue?logo=readthedocs)](https://authlix.io/)
+
 > Client and manager helpers for integrating public validation flows and project operations with the Authlix API.
 
 **License client** – validates license keys, collects environment metadata and lets end-users update `client_editable` fields.

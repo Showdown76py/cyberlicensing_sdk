@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "authlix"
-version = "0.3.0"
+version = "0.4.0"
 description = "Client and manager helpers for Authlix"
 authors = [
     { name = "Authlix", email = "me@showdown.boo" },
