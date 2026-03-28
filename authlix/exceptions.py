@@ -41,3 +41,24 @@ class NotFoundError(ApiError):
 
 class SignatureVerificationError(AuthlixError):
     """Raised when Ed25519 signature verification fails."""
+
+
+class QuotaExceededError(ApiError):
+    """Raised when the API returns HTTP 429 — a license quota was exceeded.
+
+    Inspect ``payload`` for details::
+
+        except QuotaExceededError as exc:
+            reason = exc.payload.get("quota_status")  # e.g. "max_devices_exceeded"
+    """
+
+    def __init__(self, message: str, payload=None):
+        super().__init__(429, message, payload)
+
+
+class OfflineTokenError(AuthlixError):
+    """Raised when offline activation token verification fails.
+
+    Can indicate an invalid signature, expired token, missing fields,
+    or a revoked token returned by the server.
+    """

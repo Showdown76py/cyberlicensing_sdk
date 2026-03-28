@@ -8,7 +8,7 @@ import requests
 
 from .crypto import encrypt_hwid, make_anti_replay_params, verify_signature
 from .environment import collect_environment_metadata, get_machine_fingerprint, get_public_ip
-from .exceptions import ApiError
+from .exceptions import ApiError, OfflineTokenError, SignatureVerificationError
 
 
 class LicenseClient:
@@ -192,3 +192,63 @@ class LicenseClient:
     @staticmethod
     def get_default_ip() -> Optional[str]:
         return get_public_ip()
+
+    @staticmethod
+    def verify_offline_token_locally(
+        token: Dict[str, Any],
+        public_key_hex: str,
+    ) -> bool:
+        """Verify a signed offline activation token without a server call.
+
+        Uses the project's Ed25519 public key to verify the token signature,
+        then checks the expiry date. This is the recommended approach for
+        offline environments where no network call is possible.
+
+        Parameters
+        ----------
+        token:
+            The token dict as returned by
+            :meth:`~authlix.manager.ManagerClient.issue_offline_token`
+            (the ``token`` key in the response).
+        public_key_hex:
+            Hex-encoded Ed25519 public key for the project. Obtain once via
+            :meth:`fetch_public_key` and cache it in your application.
+
+        Returns
+        -------
+        ``True`` if the signature is valid and the token has not expired.
+
+        Raises
+        ------
+        OfflineTokenError:
+            If the token is missing required fields, has an invalid signature,
+            or has expired.
+        """
+        from datetime import datetime, timezone as _tz
+
+        required = {
+            "token_id", "license_id", "license_key", "project_id",
+            "machine_hash", "issued_at", "expires_at", "signature",
+        }
+        missing = required - set(token.keys())
+        if missing:
+            raise OfflineTokenError(f"Token missing required fields: {missing}")
+
+        try:
+            verify_signature(public_key_hex, token)
+        except SignatureVerificationError as exc:
+            raise OfflineTokenError(f"Invalid token signature: {exc}") from exc
+
+        expires_raw = token["expires_at"]
+        try:
+            expires_at = datetime.fromisoformat(expires_raw.replace("Z", "+00:00"))
+        except (ValueError, AttributeError) as exc:
+            raise OfflineTokenError(f"Invalid expires_at format: {expires_raw!r}") from exc
+
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=_tz.utc)
+
+        if datetime.now(_tz.utc) > expires_at:
+            raise OfflineTokenError("Offline token has expired")
+
+        return True

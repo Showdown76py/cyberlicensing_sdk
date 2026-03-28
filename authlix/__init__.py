@@ -6,10 +6,12 @@ This package exposes two primary interfaces:
 - :class:`authlix.manager.ManagerClient` for operators managing projects
 
 Utility helpers live in :mod:`authlix.environment` for gathering HWID/IP metadata.
+API key scope constants are available via :class:`authlix.scopes.Scopes`.
 """
 
 from .client import LicenseClient
 from .manager import ManagerClient
+from .scopes import Scopes
 from .environment import (
     get_machine_fingerprint,
     get_public_ip,
@@ -27,12 +29,15 @@ from .exceptions import (
     BadRequestError,
     ForbiddenError,
     NotFoundError,
+    QuotaExceededError,
+    OfflineTokenError,
     SignatureVerificationError,
 )
 
 __all__ = [
     "LicenseClient",
     "ManagerClient",
+    "Scopes",
     "get_machine_fingerprint",
     "get_public_ip",
     "collect_environment_metadata",
@@ -45,5 +50,7 @@ __all__ = [
     "BadRequestError",
     "ForbiddenError",
     "NotFoundError",
+    "QuotaExceededError",
+    "OfflineTokenError",
     "SignatureVerificationError",
 ]
